@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0d10">
+<title>Treadmill pacer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0d10;--card:#151a20;--line:#252c35;--ink:#eef2f6;--dim:#8a96a3;
+--z0:#5b6570;--z1:#9aa4ae;--z2:#2f8cff;--z3:#2fcf6b;--z4:#ff9d2e;--z5:#ff3b47;--zc:var(--z0)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-serif;overflow-x:clip}
+.num{font-family:"Barlow Condensed",system-ui,sans-serif;font-weight:700;font-variant-numeric:tabular-nums;line-height:.95}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+header h1{font-size:18px;margin:0 auto 0 0;font-weight:600}
+.status{font-size:14px;color:var(--dim)}
+.status b{color:var(--ink)}
+button,select,input{font:inherit;color:var(--ink)}
+button{min-height:48px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:#1e252e;font-weight:600;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button.go{background:#2fcf6b;color:#06210f;border-color:#2fcf6b}
+button.stop{background:#ff9d2e;color:#2a1600;border-color:#ff9d2e}
+main{display:grid;gap:12px;padding:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));max-width:1400px;margin:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.lbl{font-size:14px;color:var(--dim)}
+/* heart rate */
+#hrCard{background:color-mix(in srgb,var(--zc) 22%,var(--card));border-color:color-mix(in srgb,var(--zc) 60%,var(--line));transition:background .4s}
+.hrrow{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}
+#hr{font-size:clamp(110px,26vw,200px)}
+#zone{font-size:clamp(34px,7vw,56px);color:var(--zc)}
+.zbar{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;position:relative;height:18px}
+.zbar span{border-radius:4px;opacity:.45}
+.zbar span.on{opacity:1}
+#hrMark{position:absolute;top:-6px;width:4px;height:30px;background:#fff;border-radius:2px;transform:translateX(-2px);transition:left .4s}
+.zl{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;font-size:13px;color:var(--dim)}
+.tiz{display:grid;gap:4px}
+.tiz div{display:grid;grid-template-columns:2.2em 1fr 3.6em;gap:8px;align-items:center;font-size:14px}
+.tiz i{display:block;height:10px;border-radius:5px;min-width:2px}
+#alert{display:none;font-weight:600;padding:10px 12px;border-radius:10px;background:var(--z5);color:#fff}
+#alert.show{display:block}
+/* run */
+.big{font-size:clamp(84px,20vw,150px)}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stat .num{font-size:clamp(30px,6vw,44px)}
+#delta{font-size:clamp(40px,9vw,72px)}
+.ahead{color:#2fcf6b}.behind{color:#ff3b47}
+.track{position:relative;height:34px;border-radius:17px;background:#0e1216;border:1px solid var(--line);overflow:hidden}
+#fill{position:absolute;inset:0 auto 0 0;background:#1f3b2a}
+.dot{position:absolute;top:50%;width:22px;height:22px;border-radius:50%;transform:translate(-50%,-50%);transition:left .25s linear}
+#me{background:#2fcf6b;box-shadow:0 0 0 3px #0b0d10}
+#ghost{background:transparent;border:3px dashed #eef2f6;opacity:.7}
+.legend{font-size:13px;color:var(--dim);display:flex;gap:16px;flex-wrap:wrap}
+.spd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.spd button.adj{width:72px;font-size:30px}
+#speed{font-size:clamp(56px,12vw,84px);min-width:3.2ch;text-align:center}
+.presets{display:flex;gap:8px;flex-wrap:wrap}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row button{flex:1 1 120px}
+#done{display:none;padding:14px;border-radius:12px;font-size:20px;font-weight:600;text-align:center}
+#done.show{display:block}
+details{grid-column:1/-1}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.set label{display:grid;gap:4px;font-size:14px;color:var(--dim)}
+.set input{min-height:44px;font-size:16px;border-radius:10px;border:1px solid var(--line);background:#0e1216;padding:0 10px}
+.note{font-size:14px;color:var(--dim);max-width:70ch}
+.small{font-size:14px;color:var(--dim)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Treadmill pacer</h1>
+  <span class="status" id="status">Strap: <b>not connected</b></span>
+  <button id="connect">Connect HRM</button>
+  <button id="demo">Demo</button>
+</header>
+
+<main>
+  <section class="card" id="hrCard" aria-live="off">
+    <div class="lbl">Heart rate</div>
+    <div class="hrrow"><span class="num" id="hr">--</span><span class="num" id="zone">—</span></div>
+    <div class="zbar" id="zbar"><span style="background:var(--z1)"></span><span style="background:var(--z2)"></span><span style="background:var(--z3)"></span><span style="background:var(--z4)"></span><span style="background:var(--z5)"></span><b id="hrMark" style="left:0"></b></div>
+    <div class="zl" id="zl"></div>
+    <div id="alert">Above your heart-rate cap — ease the speed down</div>
+    <div class="lbl">Time in zone this session</div>
+    <div class="tiz" id="tiz"></div>
+    <div class="small" id="strap"></div>
+  </section>
+
+  <section class="card">
+    <div class="lbl" id="goalLbl">2.00 mi · target 17:00</div>
+    <div class="num big" id="clock">0:00</div>
+    <div><span class="num" id="delta">—</span> <span class="lbl" id="deltaLbl">vs target</span></div>
+    <div class="track" aria-hidden="true"><div id="fill"></div><span class="dot" id="ghost" style="left:0%"></span><span class="dot" id="me" style="left:0%"></span></div>
+    <div class="legend"><span>● you</span><span>◌ target pace</span></div>
+    <div class="grid3">
+      <div class="stat"><div class="lbl">Distance</div><div class="num" id="dist">0.00</div></div>
+      <div class="stat"><div class="lbl">Projected</div><div class="num" id="proj">—</div></div>
+      <div class="stat"><div class="lbl">Need</div><div class="num" id="need">—</div></div>
+    </div>
+    <div id="done"></div>
+  </section>
+
+  <section class="card">
+    <div class="lbl">Treadmill speed (mph) — match what the belt says</div>
+    <div class="spd">
+      <button class="adj" id="down" aria-label="Slower">−</button>
+      <span class="num" id="speed">7.1</span>
+      <button class="adj" id="up" aria-label="Faster">+</button>
+      <span class="num" id="pace" style="font-size:34px;color:var(--dim)">8:27/mi</span>
+    </div>
+    <div class="presets" id="presets"></div>
+    <div class="row">
+      <button class="go" id="start">Start</button>
+      <button id="reset">Reset</button>
+      <button id="csv">Download CSV</button>
+    </div>
+    <div class="small">Space = start/pause · ↑ ↓ = speed. Screen stays awake while the timer runs.</div>
+  </section>
+
+  <details class="card" id="settings">
+    <summary>Settings</summary>
+    <div class="set">
+      <label>Goal distance (mi)<input id="sDist" type="number" step="0.01" min="0.1" inputmode="decimal"></label>
+      <label>Target time (m:ss)<input id="sTime" type="text" inputmode="numeric"></label>
+      <label>Max HR (fills zones)<input id="sMax" type="number" min="120" max="230" inputmode="numeric"></label>
+      <label>HR cap alert (0 = off)<input id="sCap" type="number" min="0" max="230" inputmode="numeric"></label>
+    </div>
+    <div class="lbl">Zone floors (bpm) — copy these from Garmin Connect once your threshold test sets them</div>
+    <div class="set" id="zoneInputs"></div>
+    <p class="note">Distance comes from the speed you set here, because the belt speed is the true pace. If your strap shares running speed over Bluetooth it shows under the heart rate for comparison. Vertical oscillation and the other form metrics stay on your watch: phones can't read them from the strap.</p>
+  </details>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const ZC=['--z1','--z2','--z3','--z4','--z5'];
+const ZN=['Zone 1','Zone 2','Zone 3','Zone 4','Zone 5'];
+const PRESETS=[5.5,6.0,6.5,6.7,7.1,7.2,7.5];
+
+// ---------- settings ----------
+const def={dist:2,time:1020,max:180,cap:0,floors:null,speed:7.1};
+let S={...def};
+try{Object.assign(S,JSON.parse(localStorage.getItem('pacer')||'{}'))}catch(e){}
+const fillFloors=m=>[.5,.6,.7,.8,.9].map(p=>Math.round(m*p));
+if(!Array.isArray(S.floors)||S.floors.length!==5)S.floors=fillFloors(S.max);
+const save=()=>{try{localStorage.setItem('pacer',JSON.stringify(S))}catch(e){}};
+const mmss=s=>{if(!isFinite(s))return'—';s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${x}`:`${m}:${x}`};
+const parseT=t=>{const p=String(t).split(':').map(Number);if(p.some(isNaN))return null;return p.length===2?p[0]*60+p[1]:p[0]*60};
+const paceOf=mph=>mph>0?mmss(3600/mph)+'/mi':'—';
+
+// ---------- state ----------
+let hr=null,hrAt=0,strapSpd=null,strapCad=null,running=false,elapsed=0,dist=0,last=0,log=[],tiz=[0,0,0,0,0],finished=null,wake=null,lastLog=-1,lastBuzz=0;
+
+// ---------- zones ----------
+const zoneOf=b=>{if(b==null||b<S.floors[0])return -1;let z=0;for(let i=0;i<5;i++)if(b>=S.floors[i])z=i;return z};
+function renderZones(){
+  $('zl').innerHTML=S.floors.map((f,i)=>`<span>Z${i+1} ${f}+</span>`).join('');
+  $('zoneInputs').innerHTML=S.floors.map((f,i)=>`<label>Zone ${i+1} from<input type="number" data-z="${i}" value="${f}" inputmode="numeric"></label>`).join('');
+}
+function renderTiz(){
+  const tot=tiz.reduce((a,b)=>a+b,0)||1;
+  $('tiz').innerHTML=tiz.map((s,i)=>`<div><span>Z${i+1}</span><i style="width:${(s/tot*100).toFixed(1)}%;background:var(${ZC[i]})"></i><span>${mmss(s)}</span></div>`).join('');
+}
+
+// ---------- HR display ----------
+function renderHR(){
+  const fresh=hr!=null&&performance.now()-hrAt<5000;
+  const z=fresh?zoneOf(hr):-1;
+  $('hr').textContent=fresh?hr:'--';
+  $('zone').textContent=z<0?(fresh?'below Z1':'—'):ZN[z];
+  document.documentElement.style.setProperty('--zc',z<0?'var(--z0)':`var(${ZC[z]})`);
+  [...$('zbar').children].forEach((s,i)=>s.classList&&s.tagName==='SPAN'&&s.classList.toggle('on',i===z));
+  if(fresh){
+    const lo=S.floors[0],hi=S.floors[4]+(S.floors[4]-S.floors[3]);
+    // place marker inside its zone segment
+    let pos;if(z<0)pos=0;else{const a=S.floors[z],b=z<4?S.floors[z+1]:hi;pos=(z+Math.min(1,Math.max(0,(hr-a)/(b-a))))/5*100}
+    $('hrMark').style.left=pos+'%';
+  }
+  const over=fresh&&S.cap>0&&hr>S.cap;
+  $('alert').classList.toggle('show',over);
+  if(over&&running&&Date.now()-lastBuzz>8000){lastBuzz=Date.now();navigator.vibrate&&navigator.vibrate([200,100,200])}
+  const bits=[];
+  if(strapSpd!=null)bits.push(`Strap speed ${strapSpd.toFixed(1)} mph (${paceOf(strapSpd)})`);
+  if(strapCad!=null)bits.push(`cadence ${strapCad} spm`);
+  $('strap').textContent=bits.join(' · ');
+}
+
+// ---------- run display ----------
+function renderRun(){
+  const D=S.dist,T=S.time;
+  $('goalLbl').textContent=`${D.toFixed(2)} mi · target ${mmss(T)} (${paceOf(D/T*3600)})`;
+  $('clock').textContent=mmss(elapsed);
+  $('dist').textContent=dist.toFixed(2);
+  const ahead=dist*T/D-elapsed;
+  const d=$('delta');
+  if(elapsed<3){d.textContent='—';d.className='num';$('deltaLbl').textContent='vs target'}
+  else{d.textContent=(ahead>=0?'+':'−')+mmss(Math.abs(ahead));d.className='num '+(ahead>=0?'ahead':'behind');$('deltaLbl').textContent=ahead>=0?'ahead of target':'behind target'}
+  const rem=D-dist,mps=S.speed/3600;
+  $('proj').textContent=mps>0?mmss(elapsed+rem/mps):'—';
+  const left=T-elapsed;
+  $('need').textContent=rem<=0?'done':left>0?(rem/left*3600).toFixed(1):'—';
+  $('me').style.left=Math.min(100,dist/D*100)+'%';
+  $('ghost').style.left=Math.min(100,elapsed/T*100)+'%';
+  $('fill').style.width=Math.min(100,dist/D*100)+'%';
+  $('speed').textContent=S.speed.toFixed(1);
+  $('pace').textContent=paceOf(S.speed);
+  const b=$('start');b.textContent=running?'Pause':(elapsed>0?'Resume':'Start');b.className=running?'stop':'go';
+  const dn=$('done');
+  if(finished!=null){const ok=finished<=T;dn.className='show';dn.style.background=ok?'#1f3b2a':'#3b1f22';dn.textContent=`${D.toFixed(2)} mi in ${mmss(finished)} — ${ok?'under':'over'} target by ${mmss(Math.abs(T-finished))}`}
+  else dn.className='';
+}
+
+// ---------- timer ----------
+function tick(){
+  const now=performance.now();
+  if(running){
+    const dt=(now-last)/1000;last=now;
+    const before=dist;
+    elapsed+=dt;dist+=S.speed/3600*dt;
+    const z=zoneOf(hr);if(z>=0&&now-hrAt<5000)tiz[z]+=dt;
+    if(dist>=S.dist&&finished==null){
+      // interpolate exact crossing time
+      const over=(dist-S.dist)/(S.speed/3600);finished=elapsed-over;
+      elapsed=finished;dist=S.dist;running=false;
+      if(wake){wake.release().catch(()=>{});wake=null}
+      log.push(row());vibe([400,150,400,150,400]);
+    }
+    if(running){const sec=Math.floor(elapsed);if(sec!==lastLog){lastLog=sec;log.push(row())}}
+  }
+  renderRun();renderHR();renderTiz();
+}
+const row=()=>[elapsed.toFixed(1),hr??'',S.speed.toFixed(1),dist.toFixed(3),strapSpd!=null?strapSpd.toFixed(2):'',strapCad??''];
+const vibe=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+async function lockWake(){try{if('wakeLock'in navigator&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>wake=null)}}catch(e){}}
+function toggle(){
+  running=!running;last=performance.now();
+  if(running){lockWake()}else if(wake){wake.release().catch(()=>{});wake=null}
+  renderRun();
+}
+function reset(){running=false;elapsed=0;dist=0;log=[];tiz=[0,0,0,0,0];finished=null;lastLog=-1;if(wake){wake.release().catch(()=>{});wake=null}tick()}
+function setSpeed(v){S.speed=Math.max(0,Math.min(15,Math.round(v*10)/10));save();renderRun()}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&running)lockWake()});
+
+// ---------- CSV ----------
+$('csv').onclick=()=>{
+  if(!log.length){$('csv').textContent='Nothing logged yet';setTimeout(()=>$('csv').textContent='Download CSV',1500);return}
+  const head='seconds,heart_rate,treadmill_mph,distance_mi,strap_mph,strap_cadence\n';
+  const blob=new Blob([head+log.map(r=>r.join(',')).join('\n')],{type:'text/csv'});
+  const a=document.createElement('a');const d=new Date();
+  a.href=URL.createObjectURL(blob);a.download=`treadmill-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}-${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}.csv`;
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+};
+
+// ---------- Bluetooth ----------
+let dev=null,demoT=null;
+const setStatus=(t)=>{$('status').innerHTML='';const s=document.createTextNode('Strap: ');const b=document.createElement('b');b.textContent=t;$('status').append(s,b)};
+function onHR(e){const v=e.target.value,f=v.getUint8(0);hr=f&1?v.getUint16(1,true):v.getUint8(1);hrAt=performance.now()}
+function onRSC(e){const v=e.target.value;strapSpd=v.getUint16(1,true)/256*2.236936;strapCad=v.getUint8(3)}
+async function attach(){
+  setStatus('connecting…');
+  const srv=await dev.gatt.connect();
+  const h=await(await srv.getPrimaryService('heart_rate')).getCharacteristic('heart_rate_measurement');
+  h.addEventListener('characteristicvaluechanged',onHR);await h.startNotifications();
+  try{const r=await(await srv.getPrimaryService('running_speed_and_cadence')).getCharacteristic('rsc_measurement');r.addEventListener('characteristicvaluechanged',onRSC);await r.startNotifications()}catch(e){strapSpd=null;strapCad=null}
+  setStatus(dev.name||'connected');
+}
+async function reconnect(){
+  for(let i=0;i<6&&dev;i++){setStatus(`reconnecting (${i+1})…`);try{await attach();return}catch(e){await new Promise(r=>setTimeout(r,2000*(i+1)))}}
+  setStatus('disconnected — tap Connect');
+}
+$('connect').onclick=async()=>{
+  if(!navigator.bluetooth){setStatus('Bluetooth not available here — open in Chrome on Android over https');return}
+  stopDemo();
+  try{
+    dev=await navigator.bluetooth.requestDevice({filters:[{services:['heart_rate']}],optionalServices:['running_speed_and_cadence','battery_service']});
+    dev.addEventListener('gattserverdisconnected',reconnect);
+    await attach();
+  }catch(e){setStatus(e.name==='NotFoundError'?'no strap chosen':'could not connect — '+e.message)}
+};
+
+// ---------- demo ----------
+function stopDemo(){if(demoT){clearInterval(demoT);demoT=null;$('demo').textContent='Demo'}}
+$('demo').onclick=()=>{
+  if(demoT){stopDemo();hr=null;setStatus('not connected');return}
+  dev=null;let sim=95;setStatus('demo (simulated)');$('demo').textContent='Stop demo';
+  demoT=setInterval(()=>{const target=55+S.speed*13+(running?elapsed/60*0.8:-20);sim+=(target-sim)*0.08+(Math.random()-.5)*1.5;hr=Math.round(sim);hrAt=performance.now();strapSpd=running?S.speed*(0.97+Math.random()*0.04):0;strapCad=running?Math.round(150+S.speed*3):0},1000);
+};
+
+// ---------- controls ----------
+$('presets').innerHTML=PRESETS.map(p=>`<button data-p="${p}">${p.toFixed(1)}</button>`).join('');
+$('presets').onclick=e=>{const p=e.target.dataset.p;if(p)setSpeed(+p)};
+$('up').onclick=()=>setSpeed(S.speed+0.1);
+$('down').onclick=()=>setSpeed(S.speed-0.1);
+$('start').onclick=toggle;
+$('reset').onclick=reset;
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  if(e.code==='Space'){e.preventDefault();toggle()}
+  else if(e.key==='ArrowUp'){e.preventDefault();setSpeed(S.speed+0.1)}
+  else if(e.key==='ArrowDown'){e.preventDefault();setSpeed(S.speed-0.1)}
+});
+$('sDist').value=S.dist;$('sTime').value=mmss(S.time);$('sMax').value=S.max;$('sCap').value=S.cap;
+$('sDist').onchange=e=>{const v=+e.target.value;if(v>0){S.dist=v;save();renderRun()}};
+$('sTime').onchange=e=>{const v=parseT(e.target.value);if(v>0){S.time=v;save();renderRun()}e.target.value=mmss(S.time)};
+$('sMax').onchange=e=>{const v=+e.target.value;if(v>=120){S.max=v;S.floors=fillFloors(v);save();renderZones()}};
+$('sCap').onchange=e=>{S.cap=Math.max(0,+e.target.value||0);save()};
+$('zoneInputs').onchange=e=>{const i=e.target.dataset.z;if(i!=null){S.floors[i]=+e.target.value;S.floors.sort((a,b)=>a-b);save();renderZones()}};
+
+renderZones();tick();setInterval(tick,250);
+}
+</script>
+</body>
+</html>
